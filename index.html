@@ -4699,6 +4699,12 @@ window.CM_UI = {
   }
 
   // linear trend of the rate over the displayed period (= acceleration), plus the mean rate
+  // enough decimals to show 2 significant digits of very small rates (max 7)
+  function fmtSig(v) {
+    if (!isFinite(v) || v === 0) return fmtRate(0, 4);
+    var d = Math.min(7, Math.max(4, Math.ceil(-Math.log10(Math.abs(v))) + 1));
+    return fmtRate(v, d);
+  }
   function updateVelTrend() {
     var el = document.getElementById('trendVelocity');
     var ch = vel.chart;
@@ -4726,8 +4732,8 @@ window.CM_UI = {
       ch.update('none');
     }
     if (el) {
-      el.innerHTML = velUi('velTrendLine').replace('{v}', fmtRate(b)) + '<br>' +
-        '<span class="trend-sub">' + velUi('velMean').replace('{v}', fmtRate(mean)).replace('{d}', fmtRate(mean * 24, 3)) + '</span>';
+      el.innerHTML = velUi('velTrendLine').replace('{v}', fmtSig(b)) + '<br>' +
+        '<span class="trend-sub">' + velUi('velMean').replace('{v}', fmtSig(mean)).replace('{d}', fmtSig(mean * 24)) + '</span>';
     }
   }
 
