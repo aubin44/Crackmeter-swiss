@@ -685,6 +685,51 @@
     opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; max-width: calc(100vw - 32px); text-align: center;
   }
   .offline-banner.show { opacity: 1; transform: none; }
+
+  /* ---------- time navigator ---------- */
+  .time-nav { --tn-red: #A3261B; margin: 26px 0 4px; background: var(--panel); border: 2px solid var(--ink); border-radius: 12px; padding: 10px 10px 8px; }
+  @media (min-width: 901px) { .time-nav { position: sticky; top: 62px; z-index: 15; box-shadow: 0 6px 14px -10px rgba(0,0,0,.35); } }
+  .tn-buttons { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
+  .tn-btn { font: 600 0.9rem 'Barlow', sans-serif; color: #fff; background: var(--tn-red); border: 0; border-radius: 6px; padding: 7px 4px; cursor: pointer; min-height: 34px; opacity: .78; transition: opacity .15s, box-shadow .15s; }
+  .tn-btn:hover { opacity: 1; }
+  .tn-btn.active { opacity: 1; box-shadow: inset 0 0 0 2px #fff, 0 0 0 2px var(--tn-red); }
+  .tn-body { display: grid; grid-template-columns: 34px 1fr 34px; align-items: center; gap: 6px; margin-top: 8px; }
+  .tn-arrow { width: 34px; height: 54px; border: 0; background: transparent; color: var(--tn-red); cursor: pointer; border-radius: 6px; display: grid; place-items: center; }
+  .tn-arrow svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  .tn-arrow:disabled { opacity: .25; cursor: default; }
+  .tn-arrow:not(:disabled):hover { background: color-mix(in srgb, var(--tn-red) 10%, transparent); }
+  .tn-strip { position: relative; padding-top: 26px; cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: none; outline-offset: 3px; }
+  .tn-label { position: absolute; top: 0; display: flex; align-items: stretch; white-space: nowrap; font: 600 0.8rem 'Barlow', sans-serif; pointer-events: none; z-index: 2; }
+  .tn-label span { padding: 2px 7px; }
+  .tn-from, .tn-to { background: var(--tn-red); color: #fff; border-radius: 3px; }
+  .tn-span { background: color-mix(in srgb, var(--ink) 14%, var(--panel)); color: var(--ink); }
+  .tn-track { position: relative; height: 30px; border-bottom: 1.5px solid var(--ink); }
+  .tn-bars { position: absolute; inset: 3px 0 4px; display: grid; grid-template-rows: 1fr 1fr; gap: 4px; }
+  .tn-row { position: relative; }
+  .tn-row span { position: absolute; top: 0; bottom: 0; border-radius: 1px; }
+  .tn-row.pos span { background: var(--data-pos); }
+  .tn-row.batt span { background: color-mix(in srgb, var(--data-batt) 70%, transparent); }
+  .tn-window { position: absolute; top: -26px; bottom: -1px; border: 2px solid var(--tn-red); border-top-width: 0; background: color-mix(in srgb, var(--tn-red) 9%, transparent); cursor: grab; }
+  .tn-window::before, .tn-window::after { content: ''; position: absolute; bottom: 0; width: 2px; height: calc(100% + 0px); background: var(--tn-red); }
+  .tn-window.all { cursor: default; background: transparent; border-color: color-mix(in srgb, var(--tn-red) 40%, transparent); }
+  .tn-strip.dragging .tn-window { cursor: grabbing; }
+  .tn-axis { position: relative; height: 38px; font: 500 0.72rem 'Barlow', sans-serif; color: var(--stone); }
+  .tn-days, .tn-months { position: absolute; left: 0; right: 0; }
+  .tn-days { top: 0; height: 19px; }
+  .tn-months { top: 20px; height: 18px; border-top: 1px solid var(--line); }
+  .tn-tick { position: absolute; top: 0; width: 1px; height: 4px; background: var(--stone); }
+  .tn-tick.lab { height: 6px; background: var(--ink); }
+  .tn-tick i { position: absolute; top: 6px; left: 0; transform: translateX(-50%); font-style: normal; line-height: 1.1; white-space: nowrap; }
+  .tn-msep { position: absolute; top: -20px; width: 1.5px; height: 38px; background: var(--ink); }
+  .tn-month { position: absolute; top: 1px; transform: translateX(-50%); font-weight: 600; color: var(--ink); white-space: nowrap; }
+  .tn-hint { margin: 2px 0 0; font-size: 0.75rem; color: var(--stone); text-align: center; }
+  @media (max-width: 640px) {
+    .tn-buttons { grid-template-columns: repeat(4, 1fr); }
+    .tn-body { grid-template-columns: 26px 1fr 26px; gap: 2px; }
+    .tn-arrow { width: 26px; }
+    .tn-label { font-size: 0.72rem; }
+    .tn-label span { padding: 2px 4px; }
+  }
 </style>
 </head>
 <body>
@@ -1052,6 +1097,31 @@ Position actuelle : 34,50 mm</div>
       <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAZoAAAGaAQAAAAAefbjOAAAC9ElEQVR4nO2cQW6jQBBFXw1IWbalHMBHgRvMkaI50twAjuIDjARLS6A/i+6GtmcximJhB4pNYswTjVzp+v93OyY+ffQ/Ps+AQw455JBDDjm0T8jSUQOjWTzXjmZmp9lgzBe0TxmeQ9tDjSRpAPrzhLXMpi5I0uVNQCVJ0i203fAc2h4a0wRgH5caGGusZTaz8zW9EWeQJw3Poc2g+v5Ef6omIwh6AwGyh9zJoe8B/VMRhCEWA4Q/tQGI8QF3cuh7QUFSB9BczIBK6qiihLAWkDQ9b3gObQ31ZmZ2AqASzZAVRTMAMEer8azhObR117iLslObCFdTf6qAcHvBiz+TQ1+BiK4yTQVVsqCxa4TkSItzkqTuxZ/JoQdBkq4GYUIdYB/DHF/GdztmT6gOAJH+7jWhLs4CawmkiQKCRDP4HHEEKFfEADSaiL2iCxPSUOXflriy8YrYO5QqogvrHJELZJEVad4Ik1fEYSD7GCpBmGJYbW2cGa5mbTz3JnWjp9hHgJL77A1oLoYYTwbjCYNKxvgug9nUaK619fAc2hzKIiEKyIlCUcTWEb1GijBdWe4fyjoCYj5Z6ojsMFYJ4Tpi/1BRAqsFzcWwXDIkM+oVsX9oySwrRbsZP/3sPuMSmDThecRBoCKhSuohfvprO7lJrbwidg+VeUQUlQPkxfGlTYSUR3hF7B8qVrpSYk1KKlOECaw9xXXE/qFcEUtZqIiyU0MhuU/vGkeAlorIfaG7axjkNa9kR7widg6V+yMKN7H0j2g4gORIvSL2Di1eI3eI2DqGSqvGzD3FdcQRoLiukTdQVpP6E1jzezb6szCYaxjfJ2A2X9fYP1QoyyKS6iDF1muAjWeWh4DudUSOHRbjKRU6wpXlAaFYFmNNrI1fVpNWRkf/JvBhIWvjz8VmjGbZlj72Tg69HJT3RQUBI6i3ahKIYu2z/zlgUOcvdb34Mzn0FajcVpu0401WVWygka9rHAEy/f+a+8P/M5lDDjnkkEMOOQTwF2TazjuA2J74AAAAAElFTkSuQmCC" alt="QR code vers les données en direct sur openSenseMap">
       <div class="qr-text" data-i18n="data.qrText">Scanner pour voir les données en direct sur<br><a href="https://opensensemap.org/explore/6a7edd0df28f8a0007ce2172" target="_blank" rel="noopener">opensensemap.org</a></div>
     </div>
+    <div class="time-nav" id="timeNav" hidden>
+      <div class="tn-buttons" role="group" aria-label="Période">
+        <button type="button" class="tn-btn" data-span="24h">24 h</button>
+        <button type="button" class="tn-btn" data-span="1w">1 sem.</button>
+        <button type="button" class="tn-btn" data-span="2w">2 sem.</button>
+        <button type="button" class="tn-btn" data-span="1m">1 mois</button>
+        <button type="button" class="tn-btn" data-span="3m">3 mois</button>
+        <button type="button" class="tn-btn" data-span="6m">6 mois</button>
+        <button type="button" class="tn-btn" data-span="1y">1 an</button>
+        <button type="button" class="tn-btn active" data-span="all">Tout</button>
+      </div>
+      <div class="tn-body">
+        <button type="button" class="tn-arrow tn-prev" aria-label="Période précédente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <div class="tn-strip" tabindex="0" role="slider" aria-label="Fenêtre de temps">
+          <div class="tn-label"><span class="tn-from"></span><span class="tn-span"></span><span class="tn-to"></span></div>
+          <div class="tn-track">
+            <div class="tn-bars"></div>
+            <div class="tn-window"></div>
+          </div>
+          <div class="tn-axis"></div>
+        </div>
+        <button type="button" class="tn-arrow tn-next" aria-label="Période suivante"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      </div>
+      <p class="tn-hint">Glissez la fenêtre pour parcourir les mesures.</p>
+    </div>
     <div class="live-charts">
       <div class="chart-card">
         <div class="chart-head">
@@ -1066,11 +1136,6 @@ Position actuelle : 34,50 mm</div>
             <div class="mode-group" id="positionModeGroup">
               <button type="button" class="mode-btn active" data-mode="absolute" data-i18n="live.modeAbsolute">Absolue</button>
               <button type="button" class="mode-btn" data-mode="relative" data-i18n="live.modeRelative">Relative</button>
-            </div>
-            <div class="range-group" data-chart="position">
-              <button type="button" class="range-btn" data-range="24h">24h</button>
-              <button type="button" class="range-btn" data-range="7d">7j</button>
-              <button type="button" class="range-btn active" data-range="all">Tout</button>
             </div>
           </div>
           <div class="toolbar-right">
@@ -1112,11 +1177,6 @@ Position actuelle : 34,50 mm</div>
         </div>
         <div class="chart-toolbar">
           <div class="toolbar-left">
-            <div class="mode-group vel-range" role="group">
-              <button type="button" class="mode-btn" data-range="24h">24h</button>
-              <button type="button" class="mode-btn" data-range="7d">7j</button>
-              <button type="button" class="mode-btn active" data-range="all">Tout</button>
-            </div>
             <span class="seg-caption" data-cm="velWindow">Fenêtre de calcul</span>
             <div class="mode-group vel-window" role="group">
               <button type="button" class="mode-btn active" data-window="6">6 h</button>
@@ -1150,11 +1210,6 @@ Position actuelle : 34,50 mm</div>
         </div>
         <div class="chart-toolbar">
           <div class="toolbar-left">
-            <div class="range-group" data-chart="battery">
-              <button type="button" class="range-btn" data-range="24h">24h</button>
-              <button type="button" class="range-btn" data-range="7d">7j</button>
-              <button type="button" class="range-btn active" data-range="all">Tout</button>
-            </div>
           </div>
           <div class="toolbar-right">
             <button type="button" class="chip-btn trend-btn active" data-chart="battery" data-i18n="live.trendToggle">Tendance</button>
@@ -2793,11 +2848,20 @@ window.CM_UI = {
   // arrays for all the existing trend / regression / forecast machinery.
   function posMode() { return store.position.mode || 'absolute'; }
   function posY(p) { return posMode() === 'relative' ? p.rel : p.abs; }
+  // relative position = absolute position minus the first absolute reading of
+  // the displayed window, so it always starts at 0 on the left of the chart
   function posPoints(key) {
     if (key !== 'position') return store[key].points;
-    return store.position.points
-      .filter(function(p) { return typeof posY(p) === 'number' && isFinite(posY(p)); })
-      .map(function(p) { return { x: p.x, y: posY(p) }; });
+    var pts = store.position.points
+      .filter(function(p) { return typeof p.abs === 'number' && isFinite(p.abs); })
+      .map(function(p) { return { x: p.x, y: p.abs }; });
+    if (posMode() === 'relative' && pts.length) {
+      var from = navWin ? navWin.from : -Infinity, base = null;
+      for (var i = 0; i < pts.length; i++) { if (pts[i].x.getTime() >= from) { base = pts[i].y; break; } }
+      if (base === null) base = pts[pts.length - 1].y;
+      pts = pts.map(function(p) { return { x: p.x, y: Math.round((p.y - base) * 1e6) / 1e6 }; });
+    }
+    return pts;
   }
 
   function downsample(arr, maxPoints) {
@@ -2862,7 +2926,16 @@ window.CM_UI = {
     return pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
   }
 
+  // time window chosen with the navigator (null until the data has arrived)
+  var navWin = null;
   function filterByRange(points, range) {
+    if (navWin && points.length) {
+      var a = 0, b = points.length - 1;
+      while (a < points.length && points[a].x.getTime() < navWin.from) a++;
+      while (b >= 0 && points[b].x.getTime() > navWin.to) b--;
+      // one reading on each side so the curves reach the edges of the window
+      return points.slice(Math.max(0, a - 1), Math.min(points.length, b + 2));
+    }
     if (range === 'all' || !points.length) return points;
     var now = points[points.length - 1].x.getTime();
     var span = range === '24h' ? 24 * 60 * 60 * 1000 : 7 * 24 * 60 * 60 * 1000;
@@ -3226,6 +3299,7 @@ window.CM_UI = {
   // keep the same pixels-per-millisecond ratio when re-rendering after a
   // range/trend change, unless we are doing a full reset
   function computeTimeBounds(chart, points, preserveScale) {
+    if (navWin) return { min: navWin.from, max: navWin.to, reset: true };
 
     var dmin = points[0].x.getTime();
     var dmax = points[points.length - 1].x.getTime();
@@ -4618,7 +4692,7 @@ window.CM_UI = {
     var first = shown[0].x.getTime(), lastT = shown[shown.length - 1].x.getTime();
     var padX = Math.max((lastT - first) * 0.01, 60000);
     // optional temperature (measured + MeteoSwiss forecast) on a right-hand axis
-    var xMaxAuto = lastT + padX;
+    var xMaxAuto = navWin ? navWin.to : lastT + padX;
     var tempOn = vel.showTemp && vel.tempData && vel.tempData.length;
     if (tempOn) {
       xMaxAuto = extendForTempFc(xMaxAuto, vel.tempData, shown);
@@ -4681,7 +4755,7 @@ window.CM_UI = {
         scales: {
           x: {
             type: 'time',
-            min: keep ? keep.min : first - padX,
+            min: keep ? keep.min : (navWin ? navWin.from : first - padX),
             max: keep ? keep.max : xMaxAuto,
             time: {
               tooltipFormat: 'dd.MM.yyyy HH:mm',
@@ -5129,6 +5203,266 @@ window.CM_UI = {
       if (e.key === 'Escape' && !dlMenu.hidden) { closeDlMenu(); if (dlBtnEl) dlBtnEl.focus(); }
     });
   }
+
+  // ---- time navigator shared by the three charts ----------------------------
+  // Preset buttons choose the window length; the window can be dragged along
+  // a strip that covers the whole history, where thin bars show where data
+  // exists (gaps = missing data). Every chart shows exactly that window.
+  var NAV_SPANS = [
+    { k: '24h', ms: 24 * 3600000 },
+    { k: '1w', ms: 7 * 86400000 },
+    { k: '2w', ms: 14 * 86400000 },
+    { k: '1m', ms: 30 * 86400000 },
+    { k: '3m', ms: 91 * 86400000 },
+    { k: '6m', ms: 182 * 86400000 },
+    { k: '1y', ms: 365 * 86400000 },
+    { k: 'all', ms: 0 }
+  ];
+  var NAV_TXT = {
+    fr: { '24h': ['24 h', '24 heures'], '1w': ['1 sem.', '1 semaine'], '2w': ['2 sem.', '2 semaines'], '1m': ['1 mois', '1 mois'],
+          '3m': ['3 mois', '3 mois'], '6m': ['6 mois', '6 mois'], '1y': ['1 an', '1 an'], all: ['Tout', 'Tout l\'historique'],
+          prev: 'Période précédente', next: 'Période suivante', pos: 'Position', batt: 'Batterie', hint: 'Glissez la fenêtre pour parcourir les mesures.' },
+    de: { '24h': ['24 h', '24 Stunden'], '1w': ['1 Wo.', '1 Woche'], '2w': ['2 Wo.', '2 Wochen'], '1m': ['1 Mt.', '1 Monat'],
+          '3m': ['3 Mt.', '3 Monate'], '6m': ['6 Mt.', '6 Monate'], '1y': ['1 J.', '1 Jahr'], all: ['Alle', 'Gesamter Verlauf'],
+          prev: 'Vorheriger Zeitraum', next: 'Nächster Zeitraum', pos: 'Position', batt: 'Batterie', hint: 'Fenster ziehen, um die Messungen zu durchlaufen.' },
+    en: { '24h': ['24 h', '24 hours'], '1w': ['1 wk', '1 week'], '2w': ['2 wk', '2 weeks'], '1m': ['1 mo', '1 month'],
+          '3m': ['3 mo', '3 months'], '6m': ['6 mo', '6 months'], '1y': ['1 yr', '1 year'], all: ['All', 'Whole history'],
+          prev: 'Previous period', next: 'Next period', pos: 'Position', batt: 'Battery', hint: 'Drag the window to browse the readings.' }
+  };
+  function navT(k) { var L = (document.documentElement.lang || 'fr').toLowerCase(); return (NAV_TXT[L] || NAV_TXT.fr)[k]; }
+  var nav = { span: 'all', ext: null, el: document.getElementById('timeNav') };
+
+  function navPad(n) { return String(n).padStart(2, '0'); }
+  function navDate(ms) { var d = new Date(ms); return navPad(d.getDate()) + '.' + navPad(d.getMonth() + 1) + '.' + d.getFullYear() + ' ' + navPad(d.getHours()) + ':' + navPad(d.getMinutes()); }
+
+  // full extent of the history: first reading -> last reading
+  function navExtent() {
+    var t0 = Infinity, t1 = -Infinity;
+    [store.position.points || [], store.battery.points || []].forEach(function(arr) {
+      if (!arr.length) return;
+      t0 = Math.min(t0, arr[0].x.getTime());
+      t1 = Math.max(t1, arr[arr.length - 1].x.getTime());
+    });
+    if (!isFinite(t0)) return null;
+    if (t1 - t0 < 3600000) t1 = t0 + 3600000;
+    return { t0: t0, t1: t1 };
+  }
+  function spanMs(k) { for (var i = 0; i < NAV_SPANS.length; i++) if (NAV_SPANS[i].k === k) return NAV_SPANS[i].ms; return 0; }
+  // set the window from its end time (clamped to the history)
+  function navSetEnd(end) {
+    var e = nav.ext;
+    var len = spanMs(nav.span);
+    if (!len || len >= e.t1 - e.t0) { navWin = { from: e.t0, to: e.t1, len: e.t1 - e.t0, all: true }; return; }
+    end = Math.min(Math.max(end, e.t0 + len), e.t1);
+    navWin = { from: end - len, to: end, len: len, all: false, pinned: end >= e.t1 - 1000 };
+  }
+
+  // gaps: consecutive readings further apart than 3x the usual interval
+  function coverage(arr) {
+    if (!arr || arr.length < 2) return [];
+    var steps = [];
+    for (var i = 1; i < arr.length; i++) steps.push(arr[i].x.getTime() - arr[i - 1].x.getTime());
+    steps.sort(function(a, b) { return a - b; });
+    var gap = Math.max(steps[steps.length >> 1] * 3, 3 * 3600000);
+    var segs = [], s0 = arr[0].x.getTime(), prev = s0;
+    for (var j = 1; j < arr.length; j++) {
+      var t = arr[j].x.getTime();
+      if (t - prev > gap) { segs.push([s0, prev]); s0 = t; }
+      prev = t;
+    }
+    segs.push([s0, prev]);
+    return segs;
+  }
+
+  var applyTimer = null;
+  function applyWindow(now) {
+    function run() {
+      applyTimer = null;
+      ['position', 'battery'].forEach(function(key) {
+        var entry = store[key];
+        entry.selection = null;
+        if (entry.chart) {
+          entry.chart._selRange = null;
+          entry.chart._zoomed = false;
+          delete entry.chart.options.scales.x.min;
+          delete entry.chart.options.scales.x.max;
+        }
+        if ((entry.points || []).length) renderEntry(key, canvasForKey(key), false);
+      });
+      try { if (vel.points.length || (store.position.points || []).length) renderVelocity(false); } catch (e) {}
+    }
+    if (now) { if (applyTimer) clearTimeout(applyTimer); run(); return; }
+    if (!applyTimer) applyTimer = setTimeout(run, 140);
+  }
+
+  function navRender() {
+    var el = nav.el;
+    if (!el || !nav.ext || !navWin) return;
+    var e = nav.ext, total = e.t1 - e.t0;
+    function pct(t) { return ((t - e.t0) / total * 100); }
+    var win = el.querySelector('.tn-window');
+    win.style.left = pct(navWin.from) + '%';
+    win.style.width = Math.max(0.6, pct(navWin.to) - pct(navWin.from)) + '%';
+    win.classList.toggle('all', !!navWin.all);
+    var lab = el.querySelector('.tn-label');
+    lab.querySelector('.tn-from').textContent = navDate(navWin.from);
+    lab.querySelector('.tn-to').textContent = navDate(navWin.to);
+    lab.querySelector('.tn-span').textContent = navT(nav.span)[1];
+    // keep the label above the window, inside the strip
+    var stripW = el.querySelector('.tn-strip').clientWidth || 1;
+    var mid = (pct(navWin.from) + pct(navWin.to)) / 2 / 100 * stripW;
+    var lw = lab.offsetWidth;
+    lab.style.left = Math.max(0, Math.min(stripW - lw, mid - lw / 2)) + 'px';
+    el.querySelector('.tn-prev').disabled = navWin.all || navWin.from <= e.t0 + 1000;
+    el.querySelector('.tn-next').disabled = navWin.all || navWin.to >= e.t1 - 1000;
+    el.querySelectorAll('.tn-btn').forEach(function(b) {
+      var on = b.getAttribute('data-span') === nav.span;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+
+  // coverage bars + axis (days, then months / years)
+  function navDrawStrip() {
+    var el = nav.el;
+    if (!el || !nav.ext) return;
+    var e = nav.ext, total = e.t1 - e.t0;
+    function pct(t) { return ((t - e.t0) / total * 100).toFixed(3) + '%'; }
+    var bars = el.querySelector('.tn-bars');
+    var rows = [
+      { cls: 'pos', segs: coverage(store.position.points), name: navT('pos') },
+      { cls: 'batt', segs: coverage(store.battery.points), name: navT('batt') }
+    ];
+    bars.innerHTML = rows.map(function(r) {
+      return '<div class="tn-row ' + r.cls + '" title="' + r.name + '">' + r.segs.map(function(s) {
+        return '<span style="left:' + pct(s[0]) + ';width:calc(' + pct(s[1]) + ' - ' + pct(s[0]) + ' + 1px)"></span>';
+      }).join('') + '</div>';
+    }).join('');
+
+    var axis = el.querySelector('.tn-axis');
+    var w = el.querySelector('.tn-strip').clientWidth || 600;
+    var days = total / 86400000;
+    var pxPerDay = w / days;
+    var labelEvery = [1, 2, 3, 5, 7, 10, 14, 15].filter(function(k) { return k * pxPerDay >= 24; })[0] || 0;
+    var html = '';
+    var d = new Date(e.t0); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + 1);
+    if (labelEvery) {
+      for (; d.getTime() <= e.t1; d.setDate(d.getDate() + 1)) {
+        var t = d.getTime(), day = d.getDate();
+        var lab = (labelEvery === 1 || (day - 1) % labelEvery === 0) && day < 30;
+        if (pxPerDay < 3 && !lab) continue;
+        html += '<span class="tn-tick' + (lab ? ' lab' : '') + '" style="left:' + pct(t) + '">' + (lab ? '<i>' + day + '</i>' : '') + '</span>';
+      }
+    }
+    // month boundaries + month.year labels centred on each month
+    var m = new Date(e.t0); m.setHours(0, 0, 0, 0); m.setDate(1);
+    var monthsHtml = '';
+    while (m.getTime() <= e.t1) {
+      var start = Math.max(m.getTime(), e.t0);
+      var nm = new Date(m); nm.setMonth(nm.getMonth() + 1);
+      var end = Math.min(nm.getTime(), e.t1);
+      if (m.getTime() >= e.t0) monthsHtml += '<span class="tn-msep" style="left:' + pct(m.getTime()) + '"></span>';
+      var segPx = (end - start) / total * w;
+      var label = segPx > 70 ? navPad(m.getMonth() + 1) + '.' + m.getFullYear() : (segPx > 34 ? navPad(m.getMonth() + 1) + '.' + String(m.getFullYear()).slice(2) : '');
+      if (label) monthsHtml += '<span class="tn-month" style="left:' + pct((start + end) / 2) + '">' + label + '</span>';
+      m = nm;
+    }
+    axis.innerHTML = '<div class="tn-days">' + html + '</div><div class="tn-months">' + monthsHtml + '</div>';
+  }
+
+  function navLabels() {
+    if (!nav.el) return;
+    nav.el.querySelectorAll('.tn-btn').forEach(function(b) {
+      var t = navT(b.getAttribute('data-span'));
+      b.textContent = t[0];
+      b.title = t[1];
+    });
+    nav.el.querySelector('.tn-prev').setAttribute('aria-label', navT('prev'));
+    nav.el.querySelector('.tn-next').setAttribute('aria-label', navT('next'));
+    nav.el.querySelector('.tn-hint').textContent = navT('hint');
+  }
+
+  function navUpdateData() {
+    var e = navExtent();
+    if (!e || !nav.el) return;
+    var first = !nav.ext;
+    var oldEnd = navWin ? navWin.to : null;
+    var follow = !navWin || navWin.all || navWin.pinned;
+    nav.ext = e;
+    navSetEnd(follow || oldEnd === null ? e.t1 : oldEnd);
+    nav.el.hidden = false;
+    navLabels();
+    navDrawStrip();
+    navRender();
+    if (!first) applyWindow(true);
+  }
+
+  if (nav.el) {
+    nav.el.querySelectorAll('.tn-btn').forEach(function(b) {
+      b.addEventListener('click', function() {
+        if (!nav.ext) return;
+        var oldEnd = navWin ? navWin.to : nav.ext.t1;
+        nav.span = b.getAttribute('data-span');
+        navSetEnd(navWin && navWin.all ? nav.ext.t1 : oldEnd);
+        navRender();
+        applyWindow(true);
+      });
+    });
+    function step(dir) {
+      if (!navWin || navWin.all) return;
+      navSetEnd(navWin.to + dir * navWin.len / 2);
+      navRender();
+      applyWindow(true);
+    }
+    nav.el.querySelector('.tn-prev').addEventListener('click', function() { step(-1); });
+    nav.el.querySelector('.tn-next').addEventListener('click', function() { step(1); });
+
+    // drag the window, or click / tap the strip to centre the window there
+    var strip = nav.el.querySelector('.tn-strip');
+    var drag = null;
+    strip.addEventListener('pointerdown', function(ev) {
+      if (!navWin || navWin.all || !nav.ext) return;
+      var r = strip.getBoundingClientRect();
+      var total = nav.ext.t1 - nav.ext.t0;
+      var t = nav.ext.t0 + (ev.clientX - r.left) / r.width * total;
+      var onWin = ev.target.closest && ev.target.closest('.tn-window');
+      if (!onWin) { navSetEnd(t + navWin.len / 2); navRender(); applyWindow(false); }
+      drag = { x: ev.clientX, end: navWin.to, msPerPx: total / r.width };
+      strip.setPointerCapture(ev.pointerId);
+      strip.classList.add('dragging');
+      ev.preventDefault();
+    });
+    strip.addEventListener('pointermove', function(ev) {
+      if (!drag) return;
+      navSetEnd(drag.end + (ev.clientX - drag.x) * drag.msPerPx);
+      navRender();
+      applyWindow(false);
+    });
+    function endDrag() {
+      if (!drag) return;
+      drag = null;
+      strip.classList.remove('dragging');
+      applyWindow(true);
+    }
+    strip.addEventListener('pointerup', endDrag);
+    strip.addEventListener('pointercancel', endDrag);
+    // keyboard: arrows move the window, Home / End jump to the ends
+    strip.addEventListener('keydown', function(ev) {
+      if (!navWin || navWin.all) return;
+      var map = { ArrowLeft: -0.25, ArrowRight: 0.25 };
+      if (map[ev.key]) { navSetEnd(navWin.to + map[ev.key] * navWin.len); }
+      else if (ev.key === 'Home') { navSetEnd(nav.ext.t0 + navWin.len); }
+      else if (ev.key === 'End') { navSetEnd(nav.ext.t1); }
+      else return;
+      ev.preventDefault();
+      navRender();
+      applyWindow(false);
+    });
+    window.addEventListener('resize', function() { navDrawStrip(); navRender(); });
+    window.addEventListener('cm:langchange', function() { navLabels(); navRender(); });
+    window.addEventListener('cm:data', navUpdateData);
+  }
+
   window.CrackmeterLive = { store: store, posMode: posMode, refresh: refreshAll, liveMeta: liveMeta };
   refreshAll();
   setInterval(refreshAll, POLL_INTERVAL);
@@ -5152,20 +5486,22 @@ window.CM_UI = {
   window.addEventListener('cm:langchange', relabel);
   relabel();
 
+  var PNG_W = 1100, PNG_H = 520;
   function capture(canvasId) {
     var canvas = document.getElementById(canvasId);
     var chart = canvas && window.Chart && Chart.getChart ? Chart.getChart(canvas) : null;
     if (!chart) return Promise.resolve(null);
     var card = canvas.closest('.chart-card');
-    // render without the crosshair, at least at 2x for a sharp image
+    // render without the crosshair, always at the same size (1100 x 520 at 2x),
+    // so every exported image has the same dimensions: 2280 x 1288 px
     var savedCur = chart.$cmCur;
     chart.$cmCur = null;
     var savedRatio = chart.options.devicePixelRatio;
-    var hiRes = (window.devicePixelRatio || 1) < 2;
-    if (hiRes) { chart.options.devicePixelRatio = 2; chart.resize(); }
+    chart.options.devicePixelRatio = 2;
+    chart.resize(PNG_W, PNG_H);
     chart.update('none');
     var src = chart.canvas;
-    var scale = src.width / chart.width;
+    var scale = 2;
     var pad0 = Math.round(20 * scale), head = Math.round(70 * scale), foot = Math.round(34 * scale);
     var out = document.createElement('canvas');
     out.width = src.width + pad0 * 2;
@@ -5204,7 +5540,8 @@ window.CM_UI = {
     ctx.textAlign = 'right';
     ctx.fillText(t('made') + ' ' + fmt(Date.now()), out.width - pad0, y);
     // put the on-screen chart back as it was
-    if (hiRes) { chart.options.devicePixelRatio = savedRatio; chart.resize(); }
+    chart.options.devicePixelRatio = savedRatio;
+    chart.resize();
     chart.$cmCur = savedCur;
     chart.update('none');
     return new Promise(function(res) { out.toBlob(function(b) { res(b); }, 'image/png'); });
