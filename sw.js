@@ -9,7 +9,7 @@
  * - Versioned libraries (cdnjs, jsdelivr) and fonts: cache first.
  * Bump VERSION to force a refresh of the static files.
  */
-var VERSION = 'v2';
+var VERSION = 'v3';
 var STATIC_CACHE = 'crackmeter-static-' + VERSION;
 var DATA_CACHE = 'crackmeter-data';
 var PRECACHE = [
