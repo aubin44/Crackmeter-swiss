@@ -584,6 +584,8 @@
   .download-all:hover { background: var(--ink); color: var(--paper); }
   .vel-temp::before { width: 12px; border-top: 2px solid #E23B3B; }
   .vel-temp.active { border-color: #E23B3B; }
+  .trend-readout .trend-sub { color: var(--stone); font-weight: 500; font-size: 0.84rem; }
+  .vel-trend.active::before { border-top-color: var(--stone); }
   .tempfc-btn::before { width: 12px; border-top: 2px dashed #E0901A; }
   .tempfc-btn.active { border-color: #E0901A; }
   /* download menu */
@@ -1123,6 +1125,7 @@ Position actuelle : 34,50 mm</div>
             </div>
           </div>
           <div class="toolbar-right">
+            <button type="button" class="chip-btn vel-trend active" aria-pressed="true"><span data-cm="velTrendBtn">Tendance</span></button>
             <button type="button" class="chip-btn vel-thr"><span data-cm="velThresholds">Seuils d'alerte</span></button>
             <button type="button" class="chip-btn vel-raw"><span data-cm="velRaw">Vitesse brute</span></button>
             <button type="button" class="chip-btn vel-temp"><span data-cm="velTemp">Température</span></button>
@@ -1133,6 +1136,7 @@ Position actuelle : 34,50 mm</div>
         </div>
         <div class="chart-canvas-wrap vel-canvas-wrap"><canvas id="chartVelocity" class="chart-canvas"></canvas></div>
         <div class="chart-foot" id="chartFootVelocity" data-i18n="live.loading">Chargement des données…</div>
+        <div class="trend-readout" id="trendVelocity"></div>
         <div class="chart-hint" data-cm="velHint">Glisser : zoomer sur une zone &middot; Maj + glisser : déplacer &middot; Ctrl + molette : zoom &middot; pincer : zoom</div>
         <div class="chart-hint touch-only" data-cm="touchHint">Touchez le graphique pour lire les valeurs ; pincez pour zoomer.</div>
       </div>
@@ -1294,6 +1298,9 @@ window.CM_UI = {
     dlNote: "Position absolue et relative, batterie, vitesses et température, plus une feuille avec toutes les mesures.",
     dlGo: "Télécharger",
     velTemp: "Température",
+    velTrendBtn: "Tendance",
+    velTrendLine: "Tendance : {v} mm/h par semaine",
+    velMean: "Vitesse moyenne sur la période affichée : {v} mm/h (≈ {d} mm/jour)",
     tempFcToggle: "Prévision météo",
     rdPosAbs: "Position absolue",
     rdPosRel: "Position relative",
@@ -1374,6 +1381,9 @@ window.CM_UI = {
     dlNote: "Absolute und relative Position, Batterie, Geschwindigkeiten und Temperatur, plus ein Blatt mit allen Messungen.",
     dlGo: "Herunterladen",
     velTemp: "Temperatur",
+    velTrendBtn: "Trend",
+    velTrendLine: "Trend: {v} mm/h pro Woche",
+    velMean: "Mittlere Geschwindigkeit im angezeigten Zeitraum: {v} mm/h (≈ {d} mm/Tag)",
     tempFcToggle: "Wetterprognose",
     rdPosAbs: "Position absolut",
     rdPosRel: "Position relativ",
@@ -1454,6 +1464,9 @@ window.CM_UI = {
     dlNote: "Absolute and relative position, battery, rates and temperature, plus one sheet with every reading.",
     dlGo: "Download",
     velTemp: "Temperature",
+    velTrendBtn: "Trend",
+    velTrendLine: "Trend: {v} mm/h per week",
+    velMean: "Mean rate over the displayed period: {v} mm/h (≈ {d} mm/day)",
     tempFcToggle: "Weather forecast",
     rdPosAbs: "Absolute position",
     rdPosRel: "Relative position",
@@ -4425,7 +4438,7 @@ window.CM_UI = {
   // readings of the PRECEDING window (6 h by default): exactly the quantity an
   // alert rule based on "speed over the last N hours" looks at, through time.
   var velCanvas = document.getElementById('chartVelocity');
-  var vel = { chart: null, range: 'all', windowH: 6, showRaw: false, showThr: false, showTemp: false, tempData: null, points: [] };
+  var vel = { chart: null, range: 'all', windowH: 6, showRaw: false, showThr: false, showTemp: false, showTrend: true, tempData: null, points: [] };
   var VEL_THRESHOLDS = [1, 2, 5];
   var HOUR_MS = 3600000;
 
@@ -4580,6 +4593,12 @@ window.CM_UI = {
       borderWidth: 2, pointRadius: shownVals.length < 60 ? 2 : 0, pointHoverRadius: 4,
       tension: 0.25, cubicInterpolationMode: 'monotone', spanGaps: false, order: 1
     }];
+    if (vel.showTrend) {
+      datasets.push({
+        label: 'trend', data: [], borderColor: colors.ink, backgroundColor: 'transparent',
+        borderWidth: 1.5, borderDash: [6, 4], pointRadius: 0, pointHitRadius: 0, tension: 0, order: 0
+      });
+    }
     var rawShown = [], rawOut = 0, rawLo = null, rawHi = null;
     if (vel.showRaw) {
       rawShown = filterByRange(computeRawVelocity(pts), vel.range);
@@ -4654,7 +4673,9 @@ window.CM_UI = {
               wheel: { enabled: true, speed: 0.08, modifierKey: 'ctrl' },
               pinch: { enabled: true }, mode: 'x'
             },
-            limits: { x: { min: 'original', max: 'original' } }
+            limits: { x: { min: 'original', max: 'original' } },
+            onZoomComplete: function() { updateVelTrend(); },
+            onPanComplete: function() { updateVelTrend(); }
           }
         },
         scales: {
@@ -4674,6 +4695,40 @@ window.CM_UI = {
         }
       }
     });
+    updateVelTrend();
+  }
+
+  // linear trend of the rate over the displayed period (= acceleration), plus the mean rate
+  function updateVelTrend() {
+    var el = document.getElementById('trendVelocity');
+    var ch = vel.chart;
+    if (!ch) { if (el) el.innerHTML = ''; return; }
+    var tds = null;
+    for (var i = 0; i < ch.data.datasets.length; i++) if (ch.data.datasets[i].label === 'trend') tds = ch.data.datasets[i];
+    var xs = ch.scales && ch.scales.x;
+    var lo = xs && isFinite(xs.min) ? xs.min : -Infinity, hi = xs && isFinite(xs.max) ? xs.max : Infinity;
+    var pts = vel.points.filter(function(p) { var t = p.x.getTime(); return t >= lo && t <= hi && p.y !== null && isFinite(p.y); });
+    if (!vel.showTrend || pts.length < 3) {
+      if (tds) { tds.data = []; ch.update('none'); }
+      if (el) el.innerHTML = '';
+      return;
+    }
+    var WEEK = 7 * 24 * 3600000, t0 = pts[0].x.getTime();
+    var n = pts.length, sx = 0, sy = 0, sxx = 0, sxy = 0;
+    pts.forEach(function(p) { var x = (p.x.getTime() - t0) / WEEK; sx += x; sy += p.y; sxx += x * x; sxy += x * p.y; });
+    var den = n * sxx - sx * sx;
+    var b = den ? (n * sxy - sx * sy) / den : 0;
+    var a = (sy - b * sx) / n;
+    var mean = sy / n;
+    var t1 = pts[n - 1].x.getTime();
+    if (tds) {
+      tds.data = [{ x: new Date(t0), y: a }, { x: new Date(t1), y: a + b * (t1 - t0) / WEEK }];
+      ch.update('none');
+    }
+    if (el) {
+      el.innerHTML = velUi('velTrendLine').replace('{v}', fmtRate(b)) + '<br>' +
+        '<span class="trend-sub">' + velUi('velMean').replace('{v}', fmtRate(mean)).replace('{d}', fmtRate(mean * 24, 3)) + '</span>';
+    }
   }
 
   function downloadVelocity() {
@@ -4726,6 +4781,13 @@ window.CM_UI = {
         try { renderTempFootNote(); } catch (e) {}
         if (vel.points.length) renderVelocity(false);
       });
+    });
+    var velTrendBtn = document.querySelector('.vel-trend');
+    if (velTrendBtn) velTrendBtn.addEventListener('click', function() {
+      vel.showTrend = !vel.showTrend;
+      velTrendBtn.classList.toggle('active', vel.showTrend);
+      velTrendBtn.setAttribute('aria-pressed', vel.showTrend ? 'true' : 'false');
+      renderVelocity(true);
     });
     var tempBtn = document.querySelector('.vel-temp');
     if (tempBtn) tempBtn.addEventListener('click', function() {
@@ -5144,7 +5206,7 @@ window.CM_UI = {
 
   // trend value written in the emptier top corner of the plot (only when the trend is shown)
   function trendLines(canvasId) {
-    var el = document.getElementById(canvasId === 'chartPosition' ? 'trendPosition' : (canvasId === 'chartBattery' ? 'trendBattery' : ''));
+    var el = document.getElementById(canvasId === 'chartPosition' ? 'trendPosition' : (canvasId === 'chartBattery' ? 'trendBattery' : 'trendVelocity'));
     if (!el || !el.innerHTML.trim()) return [];
     return el.innerHTML.split(/<br\s*\/?>/i).map(function(part) {
       var d = document.createElement('div');
