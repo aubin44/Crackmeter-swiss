@@ -709,8 +709,7 @@
   .tn-row span { position: absolute; top: 0; bottom: 0; border-radius: 1px; }
   .tn-row.pos span { background: var(--data-pos); }
   .tn-row.batt span { background: color-mix(in srgb, var(--data-batt) 70%, transparent); }
-  .tn-window { position: absolute; top: -26px; bottom: -1px; border: 2px solid var(--tn-red); border-top-width: 0; background: color-mix(in srgb, var(--tn-red) 9%, transparent); cursor: grab; }
-  .tn-window::before, .tn-window::after { content: ''; position: absolute; bottom: 0; width: 2px; height: calc(100% + 0px); background: var(--tn-red); }
+  .tn-window { position: absolute; top: -6px; bottom: -1px; border: 2.5px solid var(--tn-red); border-radius: 3px; background: color-mix(in srgb, var(--tn-red) 14%, transparent); cursor: grab; box-shadow: 0 0 0 9999px color-mix(in srgb, var(--panel) 35%, transparent); clip-path: inset(-6px -9999px -6px -9999px); }
   .tn-window.all { cursor: default; background: transparent; border-color: color-mix(in srgb, var(--tn-red) 40%, transparent); }
   .tn-strip.dragging .tn-window { cursor: grabbing; }
   .tn-axis { position: relative; height: 38px; font: 500 0.72rem 'Barlow', sans-serif; color: var(--stone); }
@@ -5313,6 +5312,10 @@ window.CM_UI = {
     var mid = (pct(navWin.from) + pct(navWin.to)) / 2 / 100 * stripW;
     var lw = lab.offsetWidth;
     lab.style.left = Math.max(0, Math.min(stripW - lw, mid - lw / 2)) + 'px';
+    // chart subtitles show the displayed period
+    document.querySelectorAll('.chart-sub[data-i18n="live.since"]').forEach(function(sub) {
+      sub.textContent = navDate(navWin.from) + ' \u2013 ' + navDate(navWin.to);
+    });
     el.querySelector('.tn-prev').disabled = navWin.all || navWin.from <= e.t0 + 1000;
     el.querySelector('.tn-next').disabled = navWin.all || navWin.to >= e.t1 - 1000;
     el.querySelectorAll('.tn-btn').forEach(function(b) {
