@@ -396,6 +396,16 @@
   @keyframes demoFall { 0% { opacity: 0; transform: translateY(0) rotate(0); } 10% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0; transform: translateY(170px) rotate(220deg); } }
 
   /* ---------- live station board ---------- */
+  .station-alert { background: var(--panel); border: 2px solid var(--ink); border-left: 10px solid var(--lv3); border-radius: 12px; box-shadow: 7px 7px 0 var(--shadow); padding: 16px 22px 18px; margin: 4px 0 30px; }
+  .station-alert .sa-head { display: flex; align-items: center; gap: 10px; font-size: 1.12rem; color: var(--lv3); }
+  .station-alert .sa-head svg { width: 26px; height: 26px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .station-alert p { margin: 8px 0 0; }
+  .station-alert .sa-results { font-weight: 600; margin-top: 14px; }
+  .station-alert .sa-figs { display: grid; gap: 16px; margin-top: 10px; }
+  .station-alert figure { margin: 0; }
+  .station-alert figure img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; background: #F7F8F4; }
+  .station-alert figcaption { font-size: 0.88rem; color: var(--stone); margin-top: 6px; }
+  @media (max-width: 600px) { .station-alert { padding: 14px 14px 16px; border-left-width: 7px; box-shadow: 5px 5px 0 var(--shadow); } }
   .station-board { background: var(--panel); border: 2px solid var(--ink); border-radius: 12px; box-shadow: 7px 7px 0 var(--shadow); padding: 18px 22px 16px; margin: 4px 0 30px; }
   .board-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
   .board-state { font-weight: 600; flex: 1 1 260px; }
@@ -1063,6 +1073,25 @@ Position actuelle : 34,50 mm</div>
       <p class="station-place"><span data-cm="ermitageData">Ces mesures viennent du Crackmeter installé dans l'ancienne carrière de l'Ermitage de la Madelaine, près de Fribourg.</span> <a class="link-btn" href="#cas-reel"><span data-cm="ermitageSee">Voir l'installation</span></a></p>
     </div>
 
+    <div class="station-alert" role="note">
+      <div class="sa-head">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3 2 21h20Z"/><path d="M12 10v5"/><path d="M12 18v.01"/></svg>
+        <strong data-cm="alertTitle">Instrument désinstallé le 11.12.2026 vers 14 h</strong>
+      </div>
+      <p data-cm="alertText">Le Crackmeter a été retiré de la fissure de l'Ermitage de la Madelaine le 11 décembre 2026 vers 14 h. Il est maintenant en phase de test pour la recharge par panneau solaire : les mesures enregistrées depuis ne représentent plus l'ouverture de la fissure, d'où les mouvements importants visibles dans les graphiques.</p>
+      <p class="sa-results" data-cm="alertResults">Résultats de la campagne de mesure à l'Ermitage, du 29.09 au 11.12.2026 :</p>
+      <div class="sa-figs">
+        <figure>
+          <a href="images/ermitage-position-2026.png" target="_blank" rel="noopener"><img src="images/ermitage-position-2026.png" width="2112" height="928" loading="lazy" alt="Position absolue de la fissure du 29.09 au 11.12.2026, avec la température de l'air"></a>
+          <figcaption data-cm="figPos">Position absolue de la fissure et température de l'air (MétéoSuisse, Fribourg/Grangeneuve).</figcaption>
+        </figure>
+        <figure>
+          <a href="images/ermitage-vitesse-2026.png" target="_blank" rel="noopener"><img src="images/ermitage-vitesse-2026.png" width="2112" height="808" loading="lazy" alt="Vitesse de déplacement de la fissure du 29.09 au 11.12.2026, avec la température de l'air"></a>
+          <figcaption data-cm="figVel">Vitesse de déplacement (mm/h) et température de l'air.</figcaption>
+        </figure>
+      </div>
+    </div>
+
     <div class="station-board" id="stationBoard" data-state="loading" aria-live="polite">
       <div class="board-head">
         <span class="live-dot" aria-hidden="true"></span>
@@ -1370,6 +1399,11 @@ window.CM_UI = {
     note3: "*** Selon l'intervalle de transmission choisi.",
     ermitageData: "Ces mesures viennent du Crackmeter installé dans l'ancienne carrière de l'Ermitage de la Madelaine, près de Fribourg. La température proposée en option est celle de la station MétéoSuisse de Fribourg/Grangeneuve, à une dizaine de kilomètres.",
     ermitageSee: "Voir l'installation",
+    alertTitle: "Instrument désinstallé le 11.12.2026 vers 14 h",
+    alertText: "Le Crackmeter a été retiré de la fissure de l'Ermitage de la Madelaine le 11 décembre 2026 vers 14 h. Il est maintenant en phase de test pour la recharge par panneau solaire : les mesures enregistrées depuis ne représentent plus l'ouverture de la fissure, d'où les mouvements importants visibles dans les graphiques.",
+    alertResults: "Résultats de la campagne de mesure à l'Ermitage, du 29.09 au 11.12.2026 :",
+    figPos: "Position absolue de la fissure et température de l'air (MétéoSuisse, Fribourg/Grangeneuve).",
+    figVel: "Vitesse de déplacement (mm/h) et température de l'air.",
     caseSeeData: "Voir les mesures en direct de cette fissure",
     scaleDay0: "0",
     scaleDayMax: "192 mm/jour",
@@ -1453,6 +1487,11 @@ window.CM_UI = {
     note3: "*** Je nach gewähltem Übertragungsintervall.",
     ermitageData: "Diese Messungen stammen vom Crackmeter im ehemaligen Steinbruch der Einsiedelei Magdalena bei Freiburg. Die optionale Temperatur stammt von der MeteoSchweiz-Station Freiburg/Grangeneuve, rund zehn Kilometer entfernt.",
     ermitageSee: "Installation ansehen",
+    alertTitle: "Instrument am 11.12.2026 gegen 14 Uhr abgebaut",
+    alertText: "Der Crackmeter wurde am 11. Dezember 2026 gegen 14 Uhr vom Riss bei der Einsiedelei Magdalena entfernt. Er befindet sich jetzt in einer Testphase für die Aufladung per Solarpanel: Die seither erfassten Messungen geben nicht mehr die Rissöffnung wieder, daher die starken Bewegungen in den Diagrammen.",
+    alertResults: "Ergebnisse der Messkampagne bei der Einsiedelei, vom 29.09. bis 11.12.2026:",
+    figPos: "Absolute Position des Risses und Lufttemperatur (MeteoSchweiz, Freiburg/Grangeneuve).",
+    figVel: "Verschiebungsgeschwindigkeit (mm/h) und Lufttemperatur.",
     caseSeeData: "Live-Messungen dieses Risses ansehen",
     scaleDay0: "0",
     scaleDayMax: "192 mm/Tag",
@@ -1536,6 +1575,11 @@ window.CM_UI = {
     note3: "*** Depending on the chosen transmission interval.",
     ermitageData: "These readings come from the Crackmeter installed in the former quarry of the Ermitage de la Madelaine, near Fribourg. The optional temperature comes from the MeteoSwiss station Fribourg/Grangeneuve, about ten kilometres away.",
     ermitageSee: "See the installation",
+    alertTitle: "Instrument removed on 11.12.2026 around 2 pm",
+    alertText: "The Crackmeter was removed from the crack at the Ermitage de la Madelaine on 11 December 2026 around 2 pm. It is now being tested with solar-panel charging: readings recorded since then no longer reflect the crack opening, which explains the large movements in the charts.",
+    alertResults: "Results of the measurement campaign at the Ermitage, 29.09 to 11.12.2026:",
+    figPos: "Absolute position of the crack and air temperature (MeteoSwiss, Fribourg/Grangeneuve).",
+    figVel: "Displacement velocity (mm/h) and air temperature.",
     caseSeeData: "See this crack's live readings",
     scaleDay0: "0",
     scaleDayMax: "192 mm/day",
