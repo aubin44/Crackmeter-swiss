@@ -9,7 +9,7 @@
  * - Versioned libraries (cdnjs, jsdelivr) and fonts: cache first.
  * Bump VERSION to force a refresh of the static files.
  */
-var VERSION = 'v8';
+var VERSION = 'v9';
 var STATIC_CACHE = 'crackmeter-static-' + VERSION;
 var DATA_CACHE = 'crackmeter-data';
 var PRECACHE = [
@@ -84,7 +84,9 @@ self.addEventListener('fetch', function(event) {
   // the app shell (page + local files)
   if (url.origin === self.location.origin) {
     if (req.mode === 'navigate') {
-      event.respondWith(networkFirst(req, STATIC_CACHE, './index.html'));
+      // revalidate with GitHub Pages instead of reusing the browser's HTTP cache
+      // (up to 10 min old), so a new version of the site shows up at once
+      event.respondWith(networkFirst(new Request(url.origin + url.pathname, { cache: 'no-cache', credentials: 'same-origin' }), STATIC_CACHE, './index.html'));
       return;
     }
     if (url.pathname.indexOf('/data/') !== -1) {
