@@ -727,6 +727,13 @@
   .tn-window { position: absolute; top: -6px; bottom: -1px; border: 2.5px solid var(--tn-red); border-radius: 3px; background: color-mix(in srgb, var(--tn-red) 14%, transparent); cursor: grab; box-shadow: 0 0 0 9999px color-mix(in srgb, var(--panel) 35%, transparent); clip-path: inset(-6px -9999px -6px -9999px); }
   .tn-window.all { cursor: default; background: transparent; border-color: color-mix(in srgb, var(--tn-red) 40%, transparent); }
   .tn-strip.dragging .tn-window { cursor: grabbing; }
+  .tn-handle { position: absolute; top: -4px; bottom: -3px; width: 18px; cursor: ew-resize; z-index: 1; touch-action: none; }
+  .tn-handle.l { left: -10px; }
+  .tn-handle.r { right: -10px; }
+  .tn-handle::after { content: ''; position: absolute; left: 50%; top: 50%; width: 7px; height: 20px; transform: translate(-50%, -50%); background: var(--tn-red); border-radius: 3px; box-shadow: 0 0 0 2px var(--panel); }
+  .tn-window.all .tn-handle::after { opacity: 0.55; }
+  .tn-strip.resizing, .tn-strip.resizing .tn-window { cursor: ew-resize; }
+  @media (pointer: coarse) { .tn-handle { width: 30px; } .tn-handle.l { left: -16px; } .tn-handle.r { right: -16px; } .tn-handle::after { width: 8px; height: 24px; } }
   .tn-axis { position: relative; height: 38px; font: 500 0.72rem 'Barlow', sans-serif; color: var(--stone); }
   .tn-days, .tn-months { position: absolute; left: 0; right: 0; }
   .tn-days { top: 0; height: 19px; }
@@ -1147,13 +1154,13 @@ Position actuelle : 34,50 mm</div>
           <div class="tn-label"><span class="tn-from"></span><span class="tn-span"></span><span class="tn-to"></span></div>
           <div class="tn-track">
             <div class="tn-bars"></div>
-            <div class="tn-window"></div>
+            <div class="tn-window"><span class="tn-handle l" aria-hidden="true"></span><span class="tn-handle r" aria-hidden="true"></span></div>
           </div>
           <div class="tn-axis"></div>
         </div>
         <button type="button" class="tn-arrow tn-next" aria-label="Période suivante"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
       </div>
-      <p class="tn-hint">Glissez la fenêtre pour parcourir les mesures.</p>
+      <p class="tn-hint">Glissez la fenêtre pour parcourir les mesures, ou ses bords pour changer la durée.</p>
     </div>
     <div class="live-charts">
       <div class="chart-card">
@@ -4676,7 +4683,8 @@ window.CM_UI = {
     var dtTxt = medStep >= 2 * HOUR_MS ? (medStep / HOUR_MS).toFixed(1).replace('.', ',').replace(',0', '') + ' h' : Math.round(medStep / 60000) + ' min';
     var subEl = document.getElementById('velSub');
     if (subEl) subEl.textContent = velUi('velSubW').replace('{w}', velWindowLabel());
-    var keep = null;
+    var keep = null, wasZoomed = !!(preserve && vel.zoomed);
+    if (!preserve) vel.zoomed = false;
     if (preserve && vel.chart && vel.chart.scales && vel.chart.scales.x) {
       keep = { min: vel.chart.scales.x.min, max: vel.chart.scales.x.max };
     }
@@ -4789,15 +4797,15 @@ window.CM_UI = {
             }
           },
           zoom: {
-            pan: { enabled: true, mode: 'x', modifierKey: coarse ? null : 'shift' },
+            pan: { enabled: true, mode: 'x', modifierKey: coarse ? null : 'shift',
+                   onPanComplete: function() { vel.zoomed = true; velFitY(); updateVelTrend(); } },
             zoom: {
               drag: { enabled: !coarse, backgroundColor: 'rgba(207,78,23,0.12)', borderColor: 'rgba(207,78,23,0.6)', borderWidth: 1 },
               wheel: { enabled: true, speed: 0.08, modifierKey: 'ctrl' },
-              pinch: { enabled: true }, mode: 'x'
+              pinch: { enabled: true }, mode: 'x',
+              onZoomComplete: function() { vel.zoomed = true; velFitY(); updateVelTrend(); }
             },
-            limits: { x: { min: 'original', max: 'original' } },
-            onZoomComplete: function() { updateVelTrend(); },
-            onPanComplete: function() { updateVelTrend(); }
+            limits: { x: { min: 'original', max: 'original' } }
           }
         },
         scales: {
@@ -4817,7 +4825,38 @@ window.CM_UI = {
         }
       }
     });
+    if (keep && wasZoomed) velFitY();
     updateVelTrend();
+  }
+
+  // after a zoom / pan: fit the vertical scale to what is visible (the full
+  // view may pin it to the alert thresholds or to the raw-rate percentiles)
+  function velFitY() {
+    var ch = vel.chart;
+    if (!ch || !ch.scales.x) return;
+    var x0 = ch.scales.x.min, x1 = ch.scales.x.max;
+    var vals = [], raw = [];
+    ch.data.datasets.forEach(function(ds) {
+      if (ds.label !== 'velocity' && ds.label !== 'raw') return;
+      ds.data.forEach(function(p) {
+        if (!p || p.y === null || !isFinite(p.y)) return;
+        var t = p.x instanceof Date ? p.x.getTime() : +new Date(p.x);
+        if (t >= x0 && t <= x1) (ds.label === 'raw' ? raw : vals).push(p.y);
+      });
+    });
+    if (!vals.length && !raw.length) return;
+    var lo = Infinity, hi = -Infinity;
+    vals.forEach(function(v) { if (v < lo) lo = v; if (v > hi) hi = v; });
+    if (raw.length) {
+      // same robust rule as the full view: 2nd-98th percentile of the raw rates
+      raw.sort(function(a, b) { return a - b; });
+      lo = Math.min(lo, raw[Math.floor(raw.length * 0.02)]);
+      hi = Math.max(hi, raw[Math.min(raw.length - 1, Math.ceil(raw.length * 0.98) - 1)]);
+    }
+    var pad = (hi - lo) * 0.08 || Math.max(Math.abs(hi) * 0.1, 0.0005);
+    ch.options.scales.y.min = lo - pad;
+    ch.options.scales.y.max = hi + pad;
+    ch.update('none');
   }
 
   // linear trend of the rate over the displayed period (= acceleration), plus the mean rate
@@ -5269,17 +5308,23 @@ window.CM_UI = {
   var NAV_TXT = {
     fr: { '24h': ['24 h', '24 heures'], '1w': ['1 sem.', '1 semaine'], '2w': ['2 sem.', '2 semaines'], '1m': ['1 mois', '1 mois'],
           '3m': ['3 mois', '3 mois'], '6m': ['6 mois', '6 mois'], '1y': ['1 an', '1 an'], all: ['Tout', 'Tout l\'historique'],
-          prev: 'Période précédente', next: 'Période suivante', pos: 'Position', batt: 'Batterie', hint: 'Glissez la fenêtre pour parcourir les mesures.' },
+          prev: 'Période précédente', next: 'Période suivante', pos: 'Position', batt: 'Batterie', hint: 'Glissez la fenêtre pour parcourir les mesures, ou ses bords pour changer la durée.', dD: 'j', dH: 'h' },
     de: { '24h': ['24 h', '24 Stunden'], '1w': ['1 Wo.', '1 Woche'], '2w': ['2 Wo.', '2 Wochen'], '1m': ['1 Mt.', '1 Monat'],
           '3m': ['3 Mt.', '3 Monate'], '6m': ['6 Mt.', '6 Monate'], '1y': ['1 J.', '1 Jahr'], all: ['Alle', 'Gesamter Verlauf'],
-          prev: 'Vorheriger Zeitraum', next: 'Nächster Zeitraum', pos: 'Position', batt: 'Batterie', hint: 'Fenster ziehen, um die Messungen zu durchlaufen.' },
+          prev: 'Vorheriger Zeitraum', next: 'Nächster Zeitraum', pos: 'Position', batt: 'Batterie', hint: 'Fenster ziehen, um die Messungen zu durchlaufen, oder seine Ränder, um die Dauer zu ändern.', dD: 'T', dH: 'Std' },
     en: { '24h': ['24 h', '24 hours'], '1w': ['1 wk', '1 week'], '2w': ['2 wk', '2 weeks'], '1m': ['1 mo', '1 month'],
           '3m': ['3 mo', '3 months'], '6m': ['6 mo', '6 months'], '1y': ['1 yr', '1 year'], all: ['All', 'Whole history'],
-          prev: 'Previous period', next: 'Next period', pos: 'Position', batt: 'Battery', hint: 'Drag the window to browse the readings.' }
+          prev: 'Previous period', next: 'Next period', pos: 'Position', batt: 'Battery', hint: 'Drag the window to browse the readings, or its edges to change the duration.', dD: 'd', dH: 'h' }
   };
   function navT(k) { var L = (document.documentElement.lang || 'fr').toLowerCase(); return (NAV_TXT[L] || NAV_TXT.fr)[k]; }
   var nav = { span: 'all', ext: null, el: document.getElementById('timeNav') };
 
+  // duration of a hand-sized window: "5 j 3 h", "18 h"
+  function navDur(ms) {
+    var h = Math.round(ms / 3600000), d = Math.floor(h / 24);
+    h -= d * 24;
+    return d ? d + ' ' + navT('dD') + (h ? ' ' + h + ' ' + navT('dH') : '') : Math.max(1, h) + ' ' + navT('dH');
+  }
   function navPad(n) { return String(n).padStart(2, '0'); }
   function navDate(ms) { var d = new Date(ms); return navPad(d.getDate()) + '.' + navPad(d.getMonth() + 1) + '.' + d.getFullYear() + ' ' + navPad(d.getHours()) + ':' + navPad(d.getMinutes()); }
 
@@ -5295,7 +5340,7 @@ window.CM_UI = {
     if (t1 - t0 < 3600000) t1 = t0 + 3600000;
     return { t0: t0, t1: t1 };
   }
-  function spanMs(k) { for (var i = 0; i < NAV_SPANS.length; i++) if (NAV_SPANS[i].k === k) return NAV_SPANS[i].ms; return 0; }
+  function spanMs(k) { if (k === 'custom') return nav.customLen || 0; for (var i = 0; i < NAV_SPANS.length; i++) if (NAV_SPANS[i].k === k) return NAV_SPANS[i].ms; return 0; }
   // set the window from its end time (clamped to the history)
   function navSetEnd(end) {
     var e = nav.ext;
@@ -5355,7 +5400,7 @@ window.CM_UI = {
     var lab = el.querySelector('.tn-label');
     lab.querySelector('.tn-from').textContent = navDate(navWin.from);
     lab.querySelector('.tn-to').textContent = navDate(navWin.to);
-    lab.querySelector('.tn-span').textContent = navT(nav.span)[1];
+    lab.querySelector('.tn-span').textContent = nav.span === 'custom' ? navDur(navWin.len) : navT(nav.span)[1];
     // keep the label above the window, inside the strip
     var stripW = el.querySelector('.tn-strip').clientWidth || 1;
     var mid = (pct(navWin.from) + pct(navWin.to)) / 2 / 100 * stripW;
@@ -5449,6 +5494,23 @@ window.CM_UI = {
     if (!first) applyWindow(true);
   }
 
+  // move one edge of the window; the other edge stays put (minimum 1 h)
+  function navResize(d, clientX) {
+    var e = nav.ext, MIN = 3600000;
+    var dt = (clientX - d.x) * d.msPerPx;
+    var from = d.from, to = d.to;
+    if (d.side === 'l') from = Math.min(Math.max(d.from + dt, e.t0), to - MIN);
+    else to = Math.max(Math.min(d.to + dt, e.t1), from + MIN);
+    if (from <= e.t0 + 1000 && to >= e.t1 - 1000) {
+      nav.span = 'all';
+      navSetEnd(e.t1);
+      return;
+    }
+    nav.span = 'custom';
+    nav.customLen = to - from;
+    navWin = { from: from, to: to, len: to - from, all: false, pinned: to >= e.t1 - 1000 };
+  }
+
   if (nav.el) {
     nav.el.querySelectorAll('.tn-btn').forEach(function(b) {
       b.addEventListener('click', function() {
@@ -5473,9 +5535,19 @@ window.CM_UI = {
     var strip = nav.el.querySelector('.tn-strip');
     var drag = null;
     strip.addEventListener('pointerdown', function(ev) {
-      if (!navWin || navWin.all || !nav.ext) return;
+      if (!navWin || !nav.ext) return;
       var r = strip.getBoundingClientRect();
       var total = nav.ext.t1 - nav.ext.t0;
+      // an edge of the window: change its duration (also from "Tout")
+      var handle = ev.target.closest && ev.target.closest('.tn-handle');
+      if (handle) {
+        drag = { side: handle.classList.contains('l') ? 'l' : 'r', x: ev.clientX, from: navWin.from, to: navWin.to, msPerPx: total / r.width };
+        strip.setPointerCapture(ev.pointerId);
+        strip.classList.add('dragging', 'resizing');
+        ev.preventDefault();
+        return;
+      }
+      if (navWin.all) return;
       var t = nav.ext.t0 + (ev.clientX - r.left) / r.width * total;
       var onWin = ev.target.closest && ev.target.closest('.tn-window');
       if (!onWin) { navSetEnd(t + navWin.len / 2); navRender(); applyWindow(false); }
@@ -5486,6 +5558,7 @@ window.CM_UI = {
     });
     strip.addEventListener('pointermove', function(ev) {
       if (!drag) return;
+      if (drag.side) { navResize(drag, ev.clientX); navRender(); applyWindow(false); return; }
       navSetEnd(drag.end + (ev.clientX - drag.x) * drag.msPerPx);
       navRender();
       applyWindow(false);
@@ -5493,7 +5566,7 @@ window.CM_UI = {
     function endDrag() {
       if (!drag) return;
       drag = null;
-      strip.classList.remove('dragging');
+      strip.classList.remove('dragging', 'resizing');
       applyWindow(true);
     }
     strip.addEventListener('pointerup', endDrag);
