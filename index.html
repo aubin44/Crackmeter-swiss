@@ -4797,15 +4797,15 @@ window.CM_UI = {
             }
           },
           zoom: {
-            pan: { enabled: true, mode: 'x', modifierKey: coarse ? null : 'shift' },
+            pan: { enabled: true, mode: 'x', modifierKey: coarse ? null : 'shift',
+                   onPanComplete: function() { vel.zoomed = true; velFitY(); updateVelTrend(); } },
             zoom: {
               drag: { enabled: !coarse, backgroundColor: 'rgba(207,78,23,0.12)', borderColor: 'rgba(207,78,23,0.6)', borderWidth: 1 },
               wheel: { enabled: true, speed: 0.08, modifierKey: 'ctrl' },
-              pinch: { enabled: true }, mode: 'x'
+              pinch: { enabled: true }, mode: 'x',
+              onZoomComplete: function() { vel.zoomed = true; velFitY(); updateVelTrend(); }
             },
-            limits: { x: { min: 'original', max: 'original' } },
-            onZoomComplete: function() { vel.zoomed = true; velFitY(); updateVelTrend(); },
-            onPanComplete: function() { vel.zoomed = true; velFitY(); updateVelTrend(); }
+            limits: { x: { min: 'original', max: 'original' } }
           }
         },
         scales: {
