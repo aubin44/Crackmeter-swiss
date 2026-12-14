@@ -4683,7 +4683,8 @@ window.CM_UI = {
     var dtTxt = medStep >= 2 * HOUR_MS ? (medStep / HOUR_MS).toFixed(1).replace('.', ',').replace(',0', '') + ' h' : Math.round(medStep / 60000) + ' min';
     var subEl = document.getElementById('velSub');
     if (subEl) subEl.textContent = velUi('velSubW').replace('{w}', velWindowLabel());
-    var keep = null;
+    var keep = null, wasZoomed = !!(preserve && vel.zoomed);
+    if (!preserve) vel.zoomed = false;
     if (preserve && vel.chart && vel.chart.scales && vel.chart.scales.x) {
       keep = { min: vel.chart.scales.x.min, max: vel.chart.scales.x.max };
     }
@@ -4803,8 +4804,8 @@ window.CM_UI = {
               pinch: { enabled: true }, mode: 'x'
             },
             limits: { x: { min: 'original', max: 'original' } },
-            onZoomComplete: function() { velFitY(); updateVelTrend(); },
-            onPanComplete: function() { velFitY(); updateVelTrend(); }
+            onZoomComplete: function() { vel.zoomed = true; velFitY(); updateVelTrend(); },
+            onPanComplete: function() { vel.zoomed = true; velFitY(); updateVelTrend(); }
           }
         },
         scales: {
@@ -4824,7 +4825,7 @@ window.CM_UI = {
         }
       }
     });
-    if (keep) velFitY();
+    if (keep && wasZoomed) velFitY();
     updateVelTrend();
   }
 
